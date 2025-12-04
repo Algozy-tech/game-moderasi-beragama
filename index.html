@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moderasi Quest</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#0f0c29;background:linear-gradient(to right,#24243e,#302b63,#0f0c29);min-height:100vh;display:flex;justify-content:center;align-items:center;color:#fff}
+        .game{background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border-radius:25px;padding:30px;max-width:500px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2)}
+        .header{text-align:center;margin-bottom:25px}
+        h1{font-size:32px;margin-bottom:10px;background:linear-gradient(45deg,#f093fb,#f5576c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:glow 2s ease-in-out infinite}
+        @keyframes glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
+        .stats{display:flex;justify-content:space-between;margin-bottom:20px;gap:10px}
+        .stat{background:rgba(255,255,255,.15);padding:12px;border-radius:12px;flex:1;text-align:center;border:1px solid rgba(255,255,255,.2)}
+        .stat-label{font-size:11px;opacity:.8;margin-bottom:5px}
+        .stat-value{font-size:22px;font-weight:bold;color:#f5576c}
+        .timer{background:#f5576c;color:#fff;padding:10px;border-radius:10px;text-align:center;font-size:18px;font-weight:bold;margin-bottom:20px;animation:pulse 1s infinite}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+        .question-card{background:rgba(255,255,255,.1);padding:20px;border-radius:15px;margin-bottom:20px;border:1px solid rgba(255,255,255,.2)}
+        .question{font-size:18px;line-height:1.6;margin-bottom:15px;font-weight:500}
+        .options{display:grid;gap:10px}
+        .option{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);padding:15px;border-radius:12px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+        .option:before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transition:.5s}
+        .option:hover:before{left:100%}
+        .option:hover{background:rgba(255,255,255,.2);transform:translateX(5px);border-color:#f5576c}
+        .option.correct{background:#4caf50;border-color:#4caf50;animation:correctAnim .5s}
+        .option.wrong{background:#f44336;border-color:#f44336;animation:shake .5s}
+        .option.disabled{pointer-events:none;opacity:.6}
+        @keyframes correctAnim{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+        @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+        .btn{background:linear-gradient(45deg,#f093fb,#f5576c);border:none;color:#fff;padding:15px;width:100%;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:15px;transition:.3s;box-shadow:0 5px 15px rgba(245,87,108,.4)}
+        .btn:hover{transform:translateY(-3px);box-shadow:0 8px 25px rgba(245,87,108,.6)}
+        .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+        .result{text-align:center;display:none}
+        .result.show{display:block;animation:fadeIn .5s}
+        @keyframes fadeIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+        .trophy{font-size:80px;margin:20px 0;animation:spin 3s linear infinite}
+        @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+        .final-score{font-size:60px;font-weight:bold;background:linear-gradient(45deg,#f093fb,#f5576c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:15px 0}
+        .msg{font-size:20px;margin-bottom:20px;line-height:1.5}
+        .confetti{position:fixed;width:10px;height:10px;background:#f5576c;top:-10px;animation:fall 3s linear}
+        @keyframes fall{to{transform:translateY(100vh) rotate(360deg)}}
+    </style>
+</head>
+<body>
+    <div class="game">
+        <div class="header">
+            <h1>🕌 MODERASI QUEST 🕌</h1>
+            <p style="font-size:13px;opacity:.8">Petualangan Moderasi Beragama</p>
+        </div>
+
+        <div id="quiz">
+            <div id="timerDiv" class="timer">⏱️ Waktu: <span id="time">15</span>s</div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">SKOR</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">SOAL</div>
+                    <div class="stat-value"><span id="curr">1</span>/10</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">STREAK</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+            </div>
+            <div class="question-card" id="qbox"></div>
+            <button class="btn" id="nxt" onclick="next()" disabled>LANJUT →</button>
+        </div>
+
+        <div class="result" id="res">
+            <div class="trophy" id="trophy"></div>
+            <div class="final-score" id="fin"></div>
+            <div class="msg" id="msg"></div>
+            <div style="background:rgba(255,255,255,.1);padding:15px;border-radius:10px;margin:15px 0">
+                <div style="display:flex;justify-content:space-between;margin:8px 0">
+                    <span>Benar:</span><span id="correct">0</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin:8px 0">
+                    <span>Salah:</span><span id="wrong">0</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin:8px 0">
+                    <span>Rata-rata waktu:</span><span id="avg">0</span>s
+                </div>
+            </div>
+            <button class="btn" onclick="location.reload()">🔄 MAIN LAGI</button>
+        </div>
+    </div>
+
+    <script>
+        const qs=[
+            {q:"Moderasi beragama adalah sikap yang...",o:["Ekstrem dan keras","Seimbang dan toleran","Acuh tak acuh","Memaksa orang lain"],a:1},
+            {q:"Wasathiyyah dalam Islam berarti...",o:["Pertengahan/moderat","Berlebihan","Pasrah","Fanatik"],a:0},
+            {q:"Prinsip moderasi beragama TIDAK termasuk...",o:["Toleransi","Kekerasan","Dialog","Keadilan"],a:1},
+            {q:"Tujuan utama moderasi beragama adalah...",o:["Memecah umat","Menjaga harmoni sosial","Menghilangkan agama","Membuat perpecahan"],a:1},
+            {q:"Sikap toleran berarti kita...",o:["Menghilangkan iman","Menghormati perbedaan","Mengikuti semua agama","Tidak beragama"],a:1},
+            {q:"Dalam moderasi, kita harus menolak...",o:["Perbedaan pendapat","Radikalisme","Diskusi","Perdamaian"],a:1},
+            {q:"Moderasi mendorong umat untuk...",o:["Berpikir ekstrem","Bijaksana dan adil","Meninggalkan keyakinan","Tidak peduli"],a:1},
+            {q:"Pancasila dalam moderasi beragama adalah...",o:["Harus ditolak","Dasar kebangsaan kita","Tidak penting","Opsional"],a:1},
+            {q:"Indonesia yang moderat berarti...",o:["Satu agama saja","Beragam tapi harmonis","Tidak ada agama","Saling bermusuhan"],a:1},
+            {q:"QS Al-Baqarah 143 mengajarkan tentang...",o:["Perang","Umat pertengahan (wasathan)","Perdagangan","Ibadah haji"],a:1}
+        ];
+        let i=0,sc=0,str=0,cor=0,wr=0,times=[],t=15,timer,answered=false;
+        
+        function load(){
+            answered=false;
+            t=15;
+            clearInterval(timer);
+            timer=setInterval(()=>{
+                t--;
+                document.getElementById('time').textContent=t;
+                if(t<=0){
+                    clearInterval(timer);
+                    autoNext();
+                }
+            },1000);
+            document.getElementById('nxt').disabled=true;
+            const q=qs[i];
+            document.getElementById('qbox').innerHTML=`
+                <div class="question">❓ ${q.q}</div>
+                <div class="options">
+                    ${q.o.map((x,j)=>`<div class="option" onclick="pick(${j})">${String.fromCharCode(65+j)}. ${x}</div>`).join('')}
+                </div>
+            `;
+            document.getElementById('curr').textContent=i+1;
+        }
+        
+        function pick(x){
+            if(answered)return;
+            answered=true;
+            clearInterval(timer);
+            const spent=15-t;
+            times.push(spent);
+            const opts=document.querySelectorAll('.option');
+            opts.forEach((el,j)=>{
+                el.classList.add('disabled');
+                if(j===qs[i].a)el.classList.add('correct');
+                if(j===x&&x!==qs[i].a)el.classList.add('wrong');
+            });
+            if(x===qs[i].a){
+                const bonus=Math.max(5,15-spent);
+                sc+=10+bonus;
+                str++;
+                cor++;
+                document.getElementById('score').textContent=sc;
+                document.getElementById('streak').textContent=str;
+                confetti();
+            }else{
+                str=0;
+                wr++;
+                document.getElementById('streak').textContent=0;
+            }
+            document.getElementById('nxt').disabled=false;
+        }
+        
+        function autoNext(){
+            if(!answered){
+                wr++;
+                str=0;
+                document.getElementById('streak').textContent=0;
+                const opts=document.querySelectorAll('.option');
+                opts.forEach((el,j)=>{
+                    el.classList.add('disabled');
+                    if(j===qs[i].a)el.classList.add('correct');
+                });
+                document.getElementById('nxt').disabled=false;
+            }
+        }
+        
+        function next(){
+            i++;
+            if(i<qs.length)load();
+            else showRes();
+        }
+        
+        function showRes(){
+            clearInterval(timer);
+            document.getElementById('quiz').style.display='none';
+            const r=document.getElementById('res');
+            r.classList.add('show');
+            document.getElementById('fin').textContent=sc+' POIN';
+            document.getElementById('correct').textContent=cor;
+            document.getElementById('wrong').textContent=wr;
+            const avg=times.length?Math.round(times.reduce((a,b)=>a+b)/times.length):0;
+            document.getElementById('avg').textContent=avg;
+            let em,txt;
+            if(sc>=150){em='🏆';txt='PHENOMENAL! Master Moderasi Sejati!'}
+            else if(sc>=120){em='🥇';txt='EXCELLENT! Pemahaman Luar Biasa!'}
+            else if(sc>=90){em='🥈';txt='GREAT! Kamu Sangat Paham!'}
+            else if(sc>=60){em='🥉';txt='GOOD! Terus Tingkatkan!'}
+            else{em='📚';txt='Keep Learning! Jangan Menyerah!'}
+            document.getElementById('trophy').textContent=em;
+            document.getElementById('msg').textContent=txt;
+        }
+        
+        function confetti(){
+            for(let i=0;i<10;i++){
+                const c=document.createElement('div');
+                c.className='confetti';
+                c.style.left=Math.random()*100+'%';
+                c.style.background=['#f093fb','#f5576c','#4facfe','#00f2fe'][Math.floor(Math.random()*4)];
+                c.style.animationDelay=Math.random()*.5+'s';
+                document.body.appendChild(c);
+                setTimeout(()=>c.remove(),3000);
+            }
+        }
+        
+        load();
+    </script>
+</body>
+</html>
